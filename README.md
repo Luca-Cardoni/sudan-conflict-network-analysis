@@ -33,6 +33,8 @@ The results show a network strongly centralized around the RSF, while the SAF ar
 
 ## Contents
 - `Tesi_Cardoni_Sudan_Network_Analysis.pdf`: full text of the thesis (in Italian)
+- `Presentazione_discussione.pdf`: slides of the thesis defence (in Italian)
+- `latex/`: LaTeX source of the thesis (sapthesis class), with bibliography and figures
 - `images/`: figures used in this README
 
 ## Data and tools

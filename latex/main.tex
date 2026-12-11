@@ -1,0 +1,787 @@
+\documentclass[a4paper, oneside, binding=0mm, italian]{sapthesis}
+\usepackage{microtype}
+\usepackage[italian]{babel}
+\usepackage[utf8]{inputenc}
+\usepackage{array}
+\usepackage{ragged2e}
+\usepackage[table]{xcolor}
+
+
+\usepackage[sort]{natbib}
+\usepackage{xurl}
+\usepackage{float}
+\usepackage{makecell}
+\usepackage{subcaption}
+\usepackage{hyperref}
+
+\setcitestyle{super,open={(},close={)}}
+
+\title{
+    Il conflitto in Sudan:\\
+    Network Analysis delle interazioni tra gli\\
+    attori coinvolti
+}
+
+\author{Luca Cardoni}
+\IDnumber{1949060} 
+\course{Corso di laurea in Statistica Gestionale}
+\courseorganizer{Facoltà di Ingegneria dell'Informazione, Informatica e Statistica\\ Dipartimento di Scienze Statistiche}
+\AcademicYear{2025-2026}
+\advisor{Prof. Paolo Dell'Olmo}
+\customadvisorlabel{Relatore}
+\authoremail{cardoni.1949060@studenti.uniroma1.it}
+\copyyear{2026}
+\thesistype{Tesi sperimentale}
+\examdate{10 dicembre 2026}
+\examiner{Prof. Paolo Dell'Olmo}
+%\examiner{Prof.ssa Lavinia Amorosi} 
+
+\begin{document}
+\frontmatter
+\maketitle
+
+\dedication{
+    A chi paga il prezzo più alto\\
+    dei conflitti dimenticati,\\
+    con l'augurio\\
+    che comprendere la realtà\\
+    sia il primo passo per cambiarla.
+}
+
+\begin{abstract}
+Il conflitto scoppiato in Sudan il 15 aprile 2023 tra le Forze Armate Sudanesi (SAF) e le Forze di Supporto Rapido (RSF) è oggi una delle crisi umanitarie più gravi al mondo, ma riceve un'attenzione internazionale limitata. Questa tesi ne studia la struttura attraverso la \emph{network analysis}, rappresentando gli attori coinvolti come nodi di una rete e le loro interazioni come archi.
+
+I dati provengono dal progetto ACLED e comprendono 22.387 eventi registrati tra il 15 aprile 2023 e il 23 ottobre 2026. Dopo un'analisi esplorativa svolta in R, gli scontri tra attori armati sono stati utilizzati per costruire una rete di 118 nodi e 216 archi, visualizzata e analizzata con il software Gephi attraverso misure di centralità, l'individuazione delle comunità e il confronto tra le reti annuali.
+
+I risultati mostrano una rete fortemente centralizzata intorno alle RSF, mentre le SAF risultano concentrate quasi esclusivamente sullo scontro diretto con esse. La rete si divide in comunità che seguono in gran parte la geografia del Paese e, accanto alla guerra principale, emergono numerosi conflitti locali tra comunità. Nel corso del tempo, il conflitto si sposta dal centro del Paese verso il Kordofan e il Darfur. Nel complesso, la guerra in Sudan appare come un sistema di conflitti sovrapposti, più complesso di un semplice confronto tra due forze armate.
+\end{abstract}
+
+\tableofcontents
+
+\listoftables
+
+\listoffigures
+
+
+\mainmatter
+
+\chapter{Introduzione} \label{cap:introduzione}
+\addtocontents{toc}{\protect\enlargethispage{4\baselineskip}}
+
+\section{Contenuto e obiettivo della tesi}
+La presente tesi analizza il conflitto armato scoppiato in Sudan il 15 aprile 2023 attraverso gli strumenti della \emph{network analysis}\cite{wasserman1994}, concentrandosi sulle interazioni tra i diversi attori coinvolti. Questo approccio consente di rappresentare il conflitto non soltanto come una successione di eventi, ma come un sistema di relazioni, in cui gli attori costituiscono i nodi della rete e le interazioni tra essi ne rappresentano gli archi.
+
+L'obiettivo dello studio è esaminare la struttura di tali relazioni, cercando di rispondere ad alcune domande:
+
+\begin{itemize}
+    \item \textbf{Centralità:} quali attori occupano posizioni più centrali nella rete?
+    \item \textbf{Comunità:} è possibile individuare gruppi di attori caratterizzati da particolari strutture di interazione?
+    \item \textbf{Evoluzione:} come cambia la struttura della rete nel corso del conflitto?
+\end{itemize}
+
+A tal fine, vengono utilizzati i dati del progetto ACLED (\emph{Armed Conflict Location \& Event Data})\cite{raleigh2023}, che registra eventi di violenza politica e di protesta, indicando per ciascuno la data, il luogo e gli attori coinvolti. Il periodo analizzato va dal 15 aprile 2023, data di inizio del conflitto, al 23 ottobre 2026.
+
+Il lavoro si sviluppa in due fasi: una prima analisi esplorativa del dataset, svolta in R\cite{rcore}, e la successiva costruzione e analisi della rete tramite il software Gephi\cite{bastian2009}.
+
+
+\section{Il conflitto in Sudan}
+
+\subsection{Le origini del conflitto}
+Il Sudan è un Paese situato nell'Africa nord-orientale, la cui storia è stata caratterizzata da una forte instabilità politica e da numerosi conflitti interni. Dopo aver ottenuto l'indipendenza nel 1956, il Paese ha attraversato decenni di governi militari, guerre civili e tensioni regionali, spesso legate alle disuguaglianze tra il governo centrale e le regioni periferiche\cite{baldo2026}. Tra i conflitti più significativi si ricorda quello del Darfur, iniziato nel 2003, durante il quale il governo di Omar al-Bashir fece ricorso anche a milizie armate locali, dalle quali si svilupparono successivamente le Forze di Supporto Rapido (\emph{Rapid Support Forces}, RSF)\cite{dagoot2023}.
+
+Omar al-Bashir, salito al potere con un colpo di Stato nel 1989, ha governato il Sudan per circa trent'anni. Il suo regime terminò nell'aprile 2019, in seguito a mesi di proteste popolari contro le difficili condizioni economiche e la gestione politica del Paese. La sua caduta aprì una fase di transizione, caratterizzata dalla condivisione del potere tra rappresentanti civili e militari. In questo contesto emersero due figure destinate ad assumere un ruolo centrale nella successiva crisi: Abdel Fattah al-Burhan, comandante delle Forze Armate Sudanesi (\emph{Sudanese Armed Forces}, SAF), e Mohamed Hamdan Dagalo, conosciuto come Hemedti, alla guida delle RSF.
+
+Il processo di transizione si interruppe nell'ottobre 2021, quando i militari guidati da al-Burhan e Dagalo presero il potere attraverso un colpo di Stato, estromettendo le componenti civili del governo. Nonostante i successivi tentativi di raggiungere un nuovo accordo politico, le tensioni tra i due leader continuarono ad aumentare, soprattutto in relazione al futuro assetto delle forze armate e all'integrazione delle RSF all'interno dell'esercito regolare\cite{baldo2026}.
+
+Il 15 aprile 2023, queste tensioni sfociarono in scontri armati tra SAF e RSF nella capitale Khartoum, dando inizio a un conflitto che si estese rapidamente ad altre regioni del Paese. La contrapposizione tra le due forze principali coinvolse progressivamente anche milizie alleate e altri gruppi armati, contribuendo ad aumentare la complessità del quadro militare e politico sudanese.
+
+\subsection{L'evoluzione della guerra e la crisi umanitaria}
+Nei mesi successivi allo scoppio, la guerra si è estesa a gran parte del Paese. Nel corso del 2025 le SAF hanno ripreso il controllo di Khartoum e del Sudan centrale, mentre le RSF hanno consolidato le proprie posizioni nell'ovest conquistando El Fasher, in Darfur. Da ciò è derivata una divisione di fatto del Paese tra est e ovest, con il fronte principale dei combattimenti spostato in Kordofan\cite{acled2025}.
+
+Le conseguenze sulla popolazione civile sono gravissime. Secondo ACLED, tra gennaio e novembre 2025 la guerra ha causato oltre 17.000 morti\cite{acled2025}, mentre secondo l'IPC (\emph{Integrated Food Security Phase Classification}) a settembre 2025 circa 21 milioni di persone, il 45\% della popolazione, si trovavano in condizioni di insicurezza alimentare acuta, con la carestia confermata nelle città di El Fasher e Kadugli\cite{ipc2025}.
+
+La compresenza di uno scontro centrale per il controllo dello Stato e di molteplici fronti locali rende evidente come il conflitto sudanese non possa essere letto soltanto attraverso bilanci aggregati, ma richieda un approccio relazionale capace di rappresentare la rete delle interazioni tra gli attori coinvolti.
+
+\section{La scelta del caso di studio e del dataset ACLED} \label{sec:scelta}
+La scelta del caso di studio è nata dall'interesse ad analizzare un fenomeno di forte rilevanza umanitaria, come un conflitto armato o una crisi di insicurezza alimentare. Tra i conflitti attualmente in corso sono stati considerati, oltre a quello sudanese, la guerra in Ucraina e il conflitto nella Striscia di Gaza. Il primo è un conflitto tra due Stati con un ampio coinvolgimento internazionale, che avrebbe reso complessa la definizione degli attori da rappresentare; il secondo si svolge in un territorio molto ridotto, che avrebbe limitato l'analisi della distribuzione geografica degli eventi.
+
+Il conflitto in Sudan è risultato invece particolarmente adatto agli obiettivi della tesi: si tratta di una guerra civile ancora in corso, che coinvolge, oltre alle due forze principali, numerose milizie e gruppi armati. La motivazione principale, però, è un'altra: quello del Sudan è un \emph{conflitto dimenticato}, espressione utilizzata per indicare le crisi molto gravi che ricevono scarsa attenzione internazionale. Infatti, nonostante abbia provocato finora oltre 57.000 vittime secondo i dati ACLED (Tabella~\ref{tab:tipo}) e una carestia, la fase più grave della classificazione IPC, in alcune aree del Paese, con oltre 21 milioni di persone in insicurezza alimentare acuta\cite{ipc2025}, il conflitto sudanese riceve un'attenzione mediatica, diplomatica e finanziaria molto inferiore ad altre guerre contemporanee, come quelle in Ucraina o a Gaza. Non a caso, il Norwegian Refugee Council ha indicato il Sudan come la crisi di sfollamento più trascurata al mondo nel 2025: oltre 13 milioni di persone sono state costrette alla fuga, tra sfollati interni e rifugiati nei Paesi vicini, ma il piano di risposta umanitaria era finanziato per meno del 40\%\cite{nrc2026}.
+
+Individuato il caso di studio, la ricerca dei dati si è orientata verso il database ACLED, risultato il più completo tra quelli considerati: per ogni evento registra la data, il luogo, la tipologia e gli attori coinvolti, include anche gli episodi senza vittime ed è aggiornato con continuità. Come ogni raccolta basata su fonti giornalistiche e locali, presenta tuttavia alcuni limiti, poiché gli eventi registrati dipendono dalle fonti disponibili e dalle scelte di codifica adottate\cite{raleigh2023}. Dopo una prima esplorazione del dataset si è deciso di rappresentare il conflitto come una rete, in cui i nodi corrispondono agli attori e gli archi alle interazioni registrate tra di essi.
+
+
+\section{La network analysis} \label{sec:network}
+La \emph{network analysis} è l'insieme dei metodi che studiano un sistema a partire dalle relazioni tra i suoi elementi, anziché dalle sole caratteristiche dei singoli elementi\cite{wasserman1994, newman2018}. Il sistema viene rappresentato come un grafo, cioè un insieme di nodi collegati da archi. Nel contesto di questa tesi gli elementi della rete sono definiti come:
+
+\begin{itemize}
+    \item \textbf{Nodi (\emph{Nodes}):} gli attori registrati da ACLED, come forze armate, gruppi paramilitari, milizie e movimenti armati.
+    \item \textbf{Archi (\emph{Edges}):} le interazioni tra due attori, cioè la loro presenza nello stesso evento. Gli archi non sono orientati: il collegamento tra due attori non ha una direzione.
+    \item \textbf{Pesi (\emph{Weight}):} il numero di eventi in cui due attori interagiscono, che misura l'intensità della loro relazione.
+\end{itemize}
+
+Su questa rete verranno calcolate alcune misure utili a rispondere alle domande della tesi. Tali misure saranno definite e utilizzate nel dettaglio nei capitoli dedicati all'analisi. Negli ultimi anni questi strumenti sono stati applicati anche allo studio dei conflitti armati, per analizzare quali gruppi si scontrano tra loro e come le loro interazioni cambiano nel tempo\cite{dorff2020}.
+
+
+\chapter{I dati ACLED e l'analisi esplorativa} \label{cap:dati}
+
+\section{Il dataset ACLED}
+I dati utilizzati nell'analisi provengono dal database ACLED e sono stati scaricati dal sito del progetto, tramite un account istituzionale, con una licenza temporanea per poter usufruire dei dati aggiornati, senza limitazioni temporali. Il dataset comprende tutti gli eventi registrati in Sudan dal 15 aprile 2023, data di inizio del conflitto, al 23 ottobre 2026, per un totale di 22.387 eventi descritti da 31 variabili. L'unità di osservazione è il singolo evento: ogni riga del dataset corrisponde a un episodio avvenuto in un luogo e in una data determinati, che coinvolge uno o più attori. Poiché ACLED aggiorna e corregge i propri dati continuamente, le analisi si riferiscono alla versione scaricata il 31 ottobre 2026.
+
+Le variabili descrivono ciascun evento sotto diversi aspetti: quando è avvenuto, di che tipo è, chi vi ha preso parte, dove si è verificato e quante vittime ha causato. La Tabella~\ref{tab:variabili} riporta le variabili utilizzate nell'analisi.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Variabili del dataset ACLED utilizzate nell'analisi.}
+    \label{tab:variabili}
+    \begin{tabular}{lp{0.55\textwidth}}
+         \toprule
+         Variabile & Descrizione \\
+         \midrule
+         \texttt{event\_date} & Data dell'evento \\
+         \texttt{event\_type} & Tipo di evento (sei categorie) \\
+         \texttt{sub\_event\_type} & Sottotipo dell'evento, più dettagliato \\
+         \texttt{actor1}, \texttt{actor2} & I due attori principali coinvolti nell'evento \\
+         \texttt{inter1}, \texttt{inter2} & Categoria di ciascun attore \\
+         \texttt{admin1} & Stato del Sudan in cui si è verificato l'evento \\
+         \texttt{latitude}, \texttt{longitude} & Coordinate geografiche del luogo dell'evento \\
+         \texttt{fatalities} & Numero di vittime nell'evento \\
+         \texttt{civilian\_targeting} & Indica se i civili sono il bersaglio dell'evento \\
+         \bottomrule
+    \end{tabular}
+\end{table}
+
+Tra queste, le variabili \texttt{actor1} e \texttt{actor2} hanno un ruolo centrale, poiché indicano gli attori coinvolti in ciascun evento e costituiscono la base per la costruzione della rete descritta nel capitolo successivo. Le restanti variabili del dataset non sono state utilizzate nell'analisi.
+
+
+\section{La preparazione dei dati} \label{sec:preparazione}
+Dopo una prima esplorazione dei dati, il dataset è stato importato e preparato in R.
+
+Per prima cosa è stata convertita la variabile \texttt{event\_date} da chr (testo) in formato data (\emph{AAAA-MM-GG}), da cui poi è stata ricavata una nuova variabile, \texttt{mese}, che indica il solo mese dell'evento, utile per analisi temporali. Poiché i dati erano già stati scaricati limitati al Sudan, nell'intervallo temporale desiderato, non è stata necessaria l'applicazione di ulteriori filtri.
+
+Successivamente sono stati fatti alcuni controlli di coerenza: tutte le date risultano comprese tra il 15 aprile 2023 e il 23 ottobre 2026, tutti gli eventi sono localizzati in Sudan e nessun evento risulta duplicato nel dataset, come verificato attraverso il codice identificativo dell'evento, dato dalla variabile \texttt{event\_id\_cnty}.
+
+Infine è stata verificata la presenza di valori mancanti (identificati dalla dicitura \emph{NA}) nelle variabili utilizzate: le uniche variabili incomplete sono \texttt{actor2} e \texttt{inter2}, mancanti in 3.400 eventi, pari al 15,2\% del totale. I valori mancanti riguardano gli stessi eventi per entrambe le variabili: si tratta di eventi in cui le fonti identificano un solo attore, concentrati soprattutto tra gli sviluppi strategici (2.109), le esplosioni e violenze a distanza (801) e le proteste (470). L'assenza di un secondo attore è probabilmente legata alla natura di questi eventi, caratterizzata dal fatto che molti di essi non prevedono uno scontro diretto tra due gruppi, come gli sviluppi strategici e le proteste, mentre nelle esplosioni e attacchi a distanza, le fonti spesso non identificano il bersaglio.
+
+Questi eventi sono stati mantenuti nell'analisi esplorativa, ma non possono contribuire alla costruzione della rete, in quanto un arco richiede la presenza di due attori (\emph{Source} e \emph{Target}). Gli eventi utilizzabili per la costruzione della rete sono quindi 18.987, pari all'84,8\% del totale.
+
+
+\section{L'analisi esplorativa}
+In questa sezione sono presenti i principali risultati dell'analisi esplorativa del dataset, considerando la distribuzione degli eventi per tipo, nel tempo, nello spazio e rispetto agli attori coinvolti.
+
+
+\subsection{Eventi per tipo}
+
+\begin{table}[htbp]
+    \centering
+    \caption{Eventi e vittime per tipo di evento, 15 aprile 2023 -- 23 ottobre 2026.}
+    \label{tab:tipo}
+    \begin{tabular}{lrrrr}
+    \toprule
+    Tipo di evento & Eventi & \% eventi & Vittime & \% vittime\\
+    \midrule
+    Battaglie & 6.444 & 28,8 & 29.688 & 52,0\\
+    Esplosioni e violenza a distanza & 5.785 & 25,8 & 15.415 & 27,0\\
+    Sviluppi strategici & 4.890 & 21,8 & 13 & 0,0\\
+    Violenza contro i civili & 4.708 & 21,0 & 11.898 & 20,9\\
+    Proteste & 503 & 2,2 & 6 & 0,0\\
+    Rivolte & 57 & 0,3 & 37 & 0,1\\
+    \midrule
+    Totale & 22.387 & 100,0 & 57.057 & 100,0\\
+    \bottomrule
+    \end{tabular}
+\end{table}
+
+La Tabella~\ref{tab:tipo} riporta la distribuzione degli eventi e delle vittime per tipo di evento, con le relative percentuali.
+
+Si può notare come il tipo di evento più frequente sia rappresentato dalle battaglie, che costituiscono il 28,8\% degli eventi e oltre la metà delle vittime, ovvero il 52,0\%. Alle battaglie seguono poi le esplosioni e violenza a distanza, categoria che comprende bombardamenti di artiglieria, attacchi aerei e attacchi con droni, con il 25,8\% degli eventi e il 27,0\% delle vittime. Il terzo tipo di evento violento è la violenza contro i civili, con il 21,0\% degli eventi e il 20,9\% delle vittime.
+
+Oltre ai tipi di evento violento, il dataset comprende gli sviluppi strategici, che, pur rappresentando il 21,8\% degli eventi, sono associati a un numero di vittime trascurabile (13), poiché la categoria comprende eventi che di norma non comportano vittime, come saccheggi, arresti o trasferimenti non violenti del controllo di un territorio. Proteste e rivolte, infine, costituiscono complessivamente solo il 2,5\% degli eventi, associati a 43 vittime totali.
+
+Nel complesso, i tre tipi di evento violento (battaglie, esplosioni e violenza a distanza, violenza contro i civili) rappresentano il 75,7\% degli eventi e il 99,9\% delle vittime: il dataset descrive quindi principalmente un conflitto armato, più che una crisi di natura politica e sociale.
+
+
+\subsection{Andamento nel tempo} \label{sec:tempo}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{eventi_per_mese.pdf}
+    \caption{Numero di eventi per mese, aprile 2023 -- ottobre 2026.}
+    \label{fig:mese}
+\end{figure}
+
+La Figura~\ref{fig:mese} mostra l'andamento del numero di eventi per mese. Tra il 2023 e l'inizio del 2025 l'attività è rimasta piuttosto elevata, con valori compresi all'incirca tra 500 e 900 eventi al mese e un picco massimo di 897 eventi nel mese di ottobre 2024. A partire dalla primavera 2025 il numero di eventi è diminuito drasticamente: la media mensile (calcolata escludendo aprile 2023 e ottobre 2026, essendo dati parziali e non dell'intero mese) passa da 678,9 eventi nel 2023 e 641,1 nel 2024, a 457,8 nel 2025 e 340,9 nel 2026. Questa diminuzione coincide con la fase in cui le SAF hanno ripreso il controllo del Sudan centrale e i combattimenti si sono concentrati nell'ovest del Paese\cite{acled2025}.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{vittime_per_mese.pdf}
+    \caption{Numero di vittime per mese, aprile 2023 -- ottobre 2026.}
+    \label{fig:vittime}
+\end{figure}
+
+    La Figura~\ref{fig:vittime} mostra l'andamento delle vittime, che non segue però quello degli eventi. Il mese con il maggior numero di morti è ottobre 2025, con 3.701 vittime, quando il numero di eventi era già in calo: questo è il mese della conquista di El Fasher da parte delle RSF e, secondo ACLED, nella sola prima settimana dopo la conquista, sono stati uccisi oltre 1.300 civili\cite{acled2025}. Una riduzione nel numero di eventi, quindi, non corrisponde necessariamente a una riduzione della violenza: anche un numero limitato di eventi può causare un numero molto elevato di vittime.
+
+
+\subsection{Distribuzione geografica}
+
+\begin{table}[htbp]
+    \centering
+    \caption{Eventi e vittime per Stato, 15 aprile 2023 -- 23 ottobre 2026.}
+    \label{tab:stato}
+    \small
+    \begin{tabular}{lrrrr}
+    \toprule
+    Stato & Eventi & \% eventi & Vittime & \% vittime\\
+    \midrule
+    Khartoum & 7.187 & 32,1 & 8.957 & 15,7\\
+    Darfur Settentrionale & 2.793 & 12,5 & 14.431 & 25,3\\
+    Al Jazirah & 2.297 & 10,3 & 3.959 & 6,9\\
+    Kordofan Settentrionale & 1.825 & 8,2 & 6.360 & 11,1\\
+    Darfur Meridionale & 1.433 & 6,4 & 3.671 & 6,4\\
+    Kordofan Meridionale & 1.252 & 5,6 & 3.808 & 6,7\\
+    Kordofan Occidentale & 1.203 & 5,4 & 4.109 & 7,2\\
+    Darfur Occidentale & 626 & 2,8 & 5.604 & 9,8\\
+    Nilo Bianco & 559 & 2,5 & 876 & 1,5\\
+    Sennar & 504 & 2,3 & 1.139 & 2,0\\
+    Nilo Azzurro & 465 & 2,1 & 1.432 & 2,5\\
+    Darfur Centrale & 454 & 2,0 & 756 & 1,3\\
+    Stato Settentrionale & 314 & 1,4 & 190 & 0,3\\
+    Darfur Orientale & 308 & 1,4 & 442 & 0,8\\
+    Mar Rosso & 290 & 1,3 & 127 & 0,2\\
+    Nilo & 280 & 1,3 & 167 & 0,3\\
+    Abyei & 221 & 1,0 & 808 & 1,4\\
+    Gedaref & 209 & 0,9 & 100 & 0,2\\
+    Kassala & 167 & 0,7 & 121 & 0,2\\
+    \midrule
+    Totale & 22.387 & 100,0 & 57.057 & 100,0\\
+    \bottomrule
+    \end{tabular}
+\end{table}
+
+La Tabella~\ref{tab:stato} riporta la distribuzione degli eventi e delle vittime nei diversi Stati del Sudan. Gli eventi risultano fortemente concentrati: lo Stato di Khartoum, dove si trova la capitale, registra da solo il 32,1\% degli eventi, seguito dal Darfur Settentrionale, con il 12,5\%, e da Al Jazirah, con il 10,3\%.
+
+La distribuzione delle vittime è invece diversa da quella degli eventi. Lo Stato con il maggior numero di vittime è il Darfur Settentrionale, con il 25,3\% del totale, mentre Khartoum, pur registrando il maggior numero di eventi, presenta soltanto il 15,7\% delle vittime. Analogamente, il Darfur Occidentale rappresenta solo il 2,8\% degli eventi, ma il 9,8\% delle vittime.
+
+Raggruppando gli Stati per area emerge una differenza netta tra il centro e l'ovest del Paese: Khartoum e Al Jazirah insieme raccolgono il 42,4\% degli eventi ma solo il 22,6\% delle vittime, mentre gli Stati del Darfur ospitano il 25,1\% degli eventi e il 43,6\% delle vittime, e quelli del Kordofan rispettivamente il 19,1\% e il 25,0\%. Gli eventi avvenuti nell'ovest del Paese risultano quindi, in media, più letali: come visto nella Sezione~\ref{sec:tempo}, nel 2025, con il fronte spostato a ovest, il numero di eventi è diminuito, mentre le vittime sono rimaste elevate. La distribuzione geografica conferma allora, nello spazio, quanto emerso nell'analisi temporale.
+
+La Figura~\ref{fig:mappa} unisce la dimensione geografica a quella temporale, mostrando la localizzazione degli eventi in ciascun anno. Nel 2023 gli eventi sono concentrati soprattutto nell'area di Khartoum, mentre nel 2024 si estendono verso sud lungo il Nilo, in Al Jazirah e Sennar, e aumentano in Darfur. Nel 2025 l'area di Khartoum è ancora interessata dagli scontri, ma gli eventi crescono nettamente nel Kordofann e nel 2026 Khartoum si svuota quasi del tutto, gli eventi si concentrano tra Kordofan e Darfur ed emerge un nuovo addensamento nel Nilo Azzurro, al confine con l'Etiopia e il Sud Sudan.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{mappa_eventi.pdf}
+    \caption[Localizzazione degli eventi per anno, 2023 -- 2026.]{Localizzazione degli eventi per anno, 2023 -- ottobre 2026. Ogni punto corrisponde a un evento: le zone più scure indicano una maggiore concentrazione di eventi.}
+    \label{fig:mappa}
+\end{figure}
+
+
+\subsection{Attori principali}
+
+\begin{table}[htbp]
+    \centering
+    \caption{Attori più presenti negli eventi, 15 aprile 2023 -- 23 ottobre 2026.}
+    \label{tab:attori}
+    \begin{tabular}{llrr}
+    \toprule
+    Attore & Categoria & Eventi & \% eventi\\
+    \midrule
+    Forze di Supporto Rapido (RSF) & Gruppo ribelle & 15.850 & 70,8\\
+    Forze Armate Sudanesi (SAF) & Forze statali & 11.204 & 50,0\\
+    Civili & Civili & 8.048 & 35,9\\
+    Gruppo armato non identificato & Milizia politica & 760 & 3,4\\
+    Milizie comunitarie del Darfur & Milizia identitaria & 719 & 3,2\\
+    Manifestanti & Manifestanti & 518 & 2,3\\
+    Alleanza Fondatrice del Sudan (SFA) & Gruppo ribelle & 496 & 2,2\\
+    SPLM-N (fazione al-Hilu) & Gruppo ribelle & 332 & 1,5\\
+    Governo del Sudan & Forze statali & 331 & 1,5\\
+    Forze congiunte del Darfur & Gruppo ribelle & 254 & 1,1\\
+    \bottomrule
+    \end{tabular}
+\end{table}
+
+Nel periodo considerato il dataset registra 375 attori distinti. La Tabella~\ref{tab:attori} riporta i dieci attori presenti nel maggior numero di eventi, con la relativa categoria secondo la classificazione di ACLED. È necessario specificare che le percentuali non sommano a 100, poiché ciascun evento può coinvolgere fino a due attori.
+
+Come si può facilmente notare, il conflitto è dominato da due attori: le RSF, presenti nel 70,8\% degli eventi, e le SAF, presenti nel 50,0\%. ACLED classifica le RSF come gruppo ribelle, coerentemente con il loro ruolo di forza in guerra contro l'esercito regolare. Il terzo attore per frequenza sono i civili, presenti nel 35,9\% degli eventi in qualità di vittime. Dopo questi tre attori la frequenza cala nettamente: il quarto, un gruppo armato non identificato, compare solo nel 3,4\% degli eventi, e tutti gli altri attori si collocano su valori ancora inferiori.
+
+Accanto ai pochi attori principali è quindi presente una lunga coda di attori minori, in prevalenza locali: dei 375 attori registrati, 209 sono classificati come milizie identitarie, cioè gruppi armati organizzati su base etnica o comunitaria, 60 come gruppi ribelli e 30 come milizie politiche. Questa struttura, con pochi attori molto attivi e molti attori marginali, anticipa la forma della rete del conflitto che verrà analizzata nel capitolo successivo.
+
+
+\section{Sintesi}
+
+L'analisi esplorativa ha permesso di delineare le caratteristiche principali del conflitto attraverso i 22.387 eventi registrati da ACLED. Il quadro che emerge è quello di un conflitto prevalentemente armato: battaglie, esplosioni e violenza a distanza e violenza contro i civili rappresentano il 75,7\% degli eventi e quasi la totalità delle vittime. Nel tempo, l'attività è rimasta elevata fino all'inizio del 2025 per poi diminuire, senza però una corrispondente riduzione della violenza, come mostra il picco di vittime dell'ottobre 2025. Nello spazio, il centro del Paese concentra il maggior numero di eventi, mentre l'ovest, in particolare il Darfur, registra gli eventi più letali. Infine, il conflitto risulta dominato da due attori principali, le RSF e le SAF, affiancati da una lunga coda di attori minori, che sono in prevalenza milizie locali.
+
+Queste analisi descrivono quanto, quando e dove si combatte, ma non mostrano in che modo gli attori siano collegati tra loro: quali attori interagiscono, con chi e con quale intensità. Per rispondere a queste domande, nel Capitolo~\ref{cap:rete} una parte di questi eventi, gli scontri tra attori armati, viene utilizzata per costruire la rete delle interazioni, che viene poi analizzata nel Capitolo~\ref{cap:analisi}.
+
+
+\chapter{La costruzione della rete} \label{cap:rete}
+
+\section{Dagli eventi alla rete}
+Il passaggio dal dataset alla rete si basa sulle specifiche presentate nella Sezione~\ref{sec:network}: i nodi corrispondono agli attori e gli archi alle interazioni tra essi. Ogni evento che coinvolge due attori, registrati nelle variabili \texttt{actor1} e \texttt{actor2}, rappresenta un'interazione tra questi e dà quindi origine a un collegamento tra i due nodi corrispondenti.
+
+Poiché la stessa coppia di attori può comparire in diversi eventi, i collegamenti non vengono duplicati: tutti gli eventi che coinvolgono la stessa coppia sono accorpati in un unico arco, il cui peso è pari al numero di eventi in cui i due attori interagiscono.
+
+È necessario specificare che il grafo generato è di tipo non orientato, ovvero senza direzione negli archi, quindi i due nodi non avranno partenza e destinazione ma saranno semplicemente collegati da un arco. Il motivo deriva dal fatto che l'ordine tra \texttt{actor1} e \texttt{actor2} non indica in modo sistematico quale attore abbia avviato l'attacco. Questo comporta che una coppia di nodi del tipo (A, B) verrà considerata identica alla coppia (B, A), creando quindi un unico arco, contribuendo invece al relativo peso dell'interazione.
+
+Il procedimento è stato applicato all'intero periodo di riferimento del dataset, ottenendo la rete complessiva del conflitto, e separatamente a ciascun anno, ottenendo le reti annuali studiate singolarmente, per poterne analizzare l'evoluzione complessiva. Le scelte riguardo nodi e archi da includere sono descritte nelle sezioni seguenti.
+
+
+\section{Le scelte di costruzione} \label{sec:scelte}
+Per la costruzione della rete sono stati utilizzati soltanto i 18.987 eventi che coinvolgono due attori, in quanto un arco richiede due attori. Non tutti questi eventi sono stati però utilizzati: per rappresentare le interazioni armate tra gli attori del conflitto sono state adottate quattro scelte, descritte di seguito:
+
+\begin{enumerate}
+  \item Nella costruzione sono stati utilizzati soltanto gli eventi di tipo battaglie ed esplosioni e violenza a distanza, che rappresentano gli scontri e gli attacchi tra attori armati. Sono stati quindi esclusi gli sviluppi strategici, le proteste e le rivolte, che non costituiscono scontri armati e hanno un numero di vittime trascurabile per l'analisi, come visto nella Tabella~\ref{tab:tipo}. È stata esclusa anche la violenza contro i civili, poiché in questo tipo di eventi il secondo attore è sempre rappresentato dai civili, esclusi dalla rete per motivi illustrati nel punto successivo. Gli eventi considerati diventano così 11.428.
+  
+  \item \label{punto:civili} Sono stati esclusi gli attori della categoria dei civili. Nei dati ACLED i civili compaiono come bersagli e non come attori che partecipano attivamente al conflitto. Un altro aspetto da considerare è che, essendo coinvolti nel 35,9\% degli eventi, come visto nella Tabella~\ref{tab:attori}, diventerebbero uno dei nodi più centrali della rete, distorcendo le misure di centralità e l'individuazione delle comunità. Gli eventi scendono a 9.854.
+
+  \item Sono state accorpate le diverse unità delle forze armate sudanesi. ACLED registra le varie componenti dell'esercito con codici diversi, di conseguenza tutte le unità identificate come \emph{Military Forces of Sudan (2019-)} sono state inserite in un unico nodo, corrispondente alle SAF. Per quanto riguarda la polizia e il governo non sono stati fatti accorpamenti, mantenendo le unità come attori separati. Allo stesso modo, tutti gli eventi risalenti ai primi giorni del conflitto, in cui le RSF risultano ancora registrate come parte dell'esercito, sono stati attribuiti alle RSF.
+
+  \item Sono stati rimossi i 233 eventi in cui lo stesso attore compare in entrambe le variabili, sia come \texttt{actor1} che come \texttt{actor2}, situazione che genererebbe dei \emph{self-loop}, ovvero archi che collegano un nodo con sé stesso. Si tratta soprattutto di scontri interni a uno stesso gruppo o tra gruppi diversi registrati sotto la stessa etichetta generica.
+\end{enumerate}
+
+Al termine di queste operazioni restano 9.621 eventi e 201 attori, da cui viene effettuata la selezione dei nodi descritta nella sezione successiva.
+
+
+\section{La selezione dei nodi}
+Dopo le scelte descritte nella Sezione~\ref{sec:scelte}, la rete conta 201 attori. Molti di questi però sono attori marginali che non contribuirebbero in modo significativo all'analisi: 83 di essi, pari al 41,3\% del totale, sono coinvolti in un solo evento. Si tratta di attori spesso identificati in modo generico o occasionale, che aggiungerebbero alla rete nodi con un solo collegamento.
+
+Per rendere l'analisi più focalizzata è stata aggiunta una soglia minima di due eventi, mantenendo soltanto gli attori che soddisfano tale condizione. La Tabella~\ref{tab:soglie} mostra, per diverse soglie, il numero di nodi che verrebbero tenuti nella rete e le relative quote di eventi conservate.
+
+\begin{table}[htbp]
+    \centering
+    \caption[Nodi ed eventi conservati al variare della soglia minima.]{Nodi ed eventi conservati al variare della soglia minima di eventi per attore.}
+    \label{tab:soglie}
+    \begin{tabular}{rrrr}
+         \toprule
+        Eventi minimi per attore & Nodi & Eventi & \% eventi\\
+        \midrule
+        1 & 201 & 9.621 & 100,0\\
+        2 & 118 & 9.543 & 99,2\\
+        3 & 82 & 9.478 & 98,5\\
+        5 & 50 & 9.378 & 97,5\\
+        10 & 31 & 9.279 & 96,4\\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+La soglia scelta è di due eventi: riduce la rete da 201 a 118 nodi, ma conserva il 99,2\% degli eventi, poiché gli attori rimossi sono molti ma pesano molto poco sul totale, mantenendo così un bilanciamento sufficiente tra numero possibile di attori e di interazioni. La rete finale è quindi composta da 118 nodi, costruiti a partire da 9.543 eventi.
+
+
+\section{I file di nodi e archi} \label{sec:file}
+Per l'analisi in Gephi, sono stati generati i file di nodi e archi in formato .csv da R: uno per i nodi, comune a tutte le reti, uno per gli archi della rete complessiva e quattro file archi annuali, uno per ogni anno (2023, 2024, 2025 e 2026). La Tabella~\ref{tab:attributi} riporta gli attributi scelti per i file.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Attributi dei file di nodi e archi.}
+    \label{tab:attributi}
+    \small
+    \begin{tabular}{llp{0.5\textwidth}}
+        \toprule
+        File & Attributo & Descrizione \\
+        \midrule
+        Nodi  & \texttt{Id}, \texttt{Label}       & Identificativo e nome dell'attore \\
+              & \texttt{Categoria}                & Categoria dell'attore secondo ACLED \\
+              & \texttt{Stato\_principale}        & Stato in cui l'attore compare più spesso \\
+              & \texttt{Attacchi\_civili}         & Numero di eventi in cui l'attore ha colpito civili (variabile \texttt{civilian\_targeting} di ACLED) \\
+        \midrule
+        Archi & \texttt{Source}, \texttt{Target}  & I due attori collegati \\
+              & \texttt{Weight}                   & Numero di eventi tra i due attori \\
+              & \texttt{Vittime}                  & Vittime negli eventi tra i due attori \\
+              & \texttt{Type}                     & Tipo di arco (non orientato) \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+Il file dei nodi contiene una riga per ognuno dei 118 attori selezionati. L'attributo \texttt{Attacchi\_civili}, legato all'esclusione dei civili discussa nel Punto~\ref{punto:civili} della Sezione~\ref{sec:scelte}, indica il numero di eventi in cui l'attore ha colpito civili, individuati con la variabile \texttt{civilian\_targeting} di ACLED, che comprende sia la violenza diretta sia gli attacchi a distanza, come bombardamenti e attacchi con droni. Il conteggio è calcolato sull'intero dataset e permette di conservare un'informazione altrimenti assente dalla rete.
+
+I file degli archi contengono una riga per ogni coppia di attori collegati. L'attributo relativo al numero di vittime non viene riportato nei nodi, bensì soltanto sugli archi: poiché ACLED non indica quale dei due attori coinvolti abbia causato le vittime, queste sono attribuite alla relazione tra i due attori, indicando il numero di vittime dell'intero attacco. La rete complessiva conta 216 archi, mentre le reti annuali per gli anni di riferimento ne contano rispettivamente 81 per il 2023, 96 per il 2024, 68 per il 2025 e 67 per il 2026. Le reti annuali permetteranno di verificare se la riduzione del numero di eventi osservata nella Sezione~\ref{sec:tempo} comporti cambiamenti nella struttura delle interazioni tra gli attori.
+
+
+\chapter{L'analisi della rete} \label{cap:analisi}
+In questo capitolo viene visualizzata e analizzata la rete costruita nel Capitolo~\ref{cap:rete}, utilizzando il software Gephi\cite{bastian2009}. Dopo una prima visualizzazione grafica, vengono descritte le principali proprietà della rete, individuati gli attori più centrali e le comunità. Infine, vengono analizzate le reti annuali per studiare come quella totale cambia nel corso degli anni.
+
+
+\section{La visualizzazione della rete} \label{sec:visualizzazione}
+Nella prima parte dell'analisi viene rappresentata graficamente la rete, per poterne osservare la struttura, prima di calcolarne le principali misure.
+
+I file dei nodi e degli archi descritti nella Sezione~\ref{sec:file} sono stati importati in Gephi, nella sezione \emph{Data Laboratory}, come rete non orientata, composta da 118 nodi e 216 archi.
+
+Passando alla sezione \emph{Overview}, per la disposizione dei nodi è stato utilizzato l'algoritmo \emph{Fruchterman-Reingold}, nel pannello \emph{Layout}, con area pari a 20.000, gravità 10,0 e velocità 1,0. Questo è un algoritmo \emph{force-directed} in cui gli archi agiscono attirando i nodi connessi, mentre contemporaneamente tutti i nodi si respingono tra loro. Il risultato è una rete distribuita uniformemente in un'area circolare. L'algoritmo, però, non considera i pesi relativi agli archi: la posizione dei nodi dipende quindi dalla sola presenza di collegamenti e non dalla loro intensità.
+
+Gli elementi grafici sono stati scelti come segue:
+\begin{itemize}
+    \item La \emph{dimensione} dei nodi e delle corrispondenti etichette è proporzionale al grado, cioè al numero di collegamenti relativi al nodo.
+    \item Il \emph{colore} dei nodi indica la categoria dell'attore (Tabella~\ref{tab:attributi}), mentre ogni arco assume il colore di uno dei due nodi che collega. I colori scelti per le diverse categorie sono definiti nella Tabella~\ref{tab:colori}.
+    
+    \begin{table}[htbp]
+        \centering
+        \caption{Colori definiti per le diverse categorie dei nodi.}
+        \label{tab:colori}
+        \begin{tabular}{llrr}
+            \toprule
+            Categoria & Colore & Numero dei nodi & \% dei nodi\\
+            \midrule
+            Milizia identitaria & Rosso & 80 & 67,80\\
+            Gruppo ribelle & Viola & 18 & 15,25\\
+            Forze esterne o altre & Arancione & 10 & 8,47\\
+            Forze statali & Verde & 5 & 4,24\\
+            Milizia politica & Blu & 5 & 4,24\\
+            \bottomrule
+            \end{tabular}
+    \end{table}
+    
+    \item Lo \emph{spessore} degli archi è proporzionale al peso, cioè al numero di eventi in cui i due attori interagiscono.
+    \item Le \emph{etichette} riportano il nome dell'attore associato al nodo, abbreviate con le sigle corrispondenti nei casi possibili. Per evitare sovrapposizioni, Gephi non mostra le etichette di alcuni attori minori.
+\end{itemize}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{rete_totale.png}
+    \caption[La rete delle interazioni tra gli attori.]{La rete delle interazioni tra gli attori (118 nodi, 216 archi). La dimensione dei nodi e delle etichette è proporzionale al grado, lo spessore degli archi al peso. I colori delle categorie sono riportati nella Tabella~\ref{tab:colori}.}
+    \label{fig:rete_totale}
+\end{figure}
+
+La Figura~\ref{fig:rete_totale} mostra una struttura fortemente centralizzata. Le RSF si trovano al centro della rete e sono collegate a gran parte degli altri nodi. Accanto si trovano le SAF, unite alle RSF dall'arco più spesso della rete, che corrisponde allo scontro diretto tra le due forze principali. Il nodo delle SAF risulta però più piccolo rispetto a quello delle RSF, segno che l'esercito interagisce con un numero minore di attori diversi. Vicino al centro della rete compaiono anche altri nodi con molti collegamenti, come le Forze congiunte del Darfur (JSAMF, \emph{Joint Force of Armed Struggle Movement}) e un gruppo armato non identificato.
+
+La maggior parte dei nodi (67,8\%) è costituita da milizie identitarie, che occupano soprattutto la periferia della rete e sono spesso collegate tra loro: questi collegamenti sembrano rappresentare scontri locali tra comunità, che si svolgono in parallelo alla guerra principale.
+
+Queste prime osservazioni, basate solo sull'aspetto grafico della rete, vengono verificate nelle sezioni successive.
+
+
+\section{Le proprietà generali della rete} \label{sec:proprieta}
+Dopo una prima visualizzazione, la rete è stata analizzata secondo alcune misure generali, calcolate tramite il pannello \emph{Statistics} di Gephi e riportate nella Tabella~\ref{tab:proprieta}.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Proprietà generali della rete.}
+    \label{tab:proprieta}
+    \small
+    \begin{tabular}{lr}
+        \toprule
+        Misura & Valore \\
+        \midrule
+        Nodi & 118 \\
+        Archi & 216 \\
+        Densità & 0,031 \\
+        Grado medio & 3,661 \\
+        Grado pesato medio & 161,746 \\
+        Componenti connesse & 4 \\
+        Diametro & 5 \\
+        Lunghezza media dei cammini & 2,585 \\
+        Coefficiente di clustering medio & 0,422 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+La densità è pari al rapporto tra gli archi presenti e quelli possibili della rete\cite{newman2018}:
+\begin{equation}
+    D = \frac{2E}{N(N-1)} = \frac{2 \cdot 216}{118 \cdot 117} \approx 0{,}031
+\end{equation}
+dove $N$ è il numero di nodi ed $E$ è il numero degli archi. Delle 6.903 coppie di attori possibili, quindi, solo il 3,1\% ha interagito in almeno un evento: la rete è sparsa, come succede spesso nelle reti reali, e ciascun attore interagisce solo con una piccola parte degli altri.
+
+Il grado medio è pari a 3,66: in media ogni attore interagisce con meno di quattro attori diversi. Questo valore nasconde però una distribuzione molto squilibrata (Figura~\ref{fig:grado}): 42 attori su 118 (35,6\%) hanno un solo collegamento e altri 32 ne hanno due, mentre le RSF interagiscono con 71 attori diversi, oltre il 60\% degli attori totali e circa tre volte il valore del secondo attore, che ne ha 23. Lo stesso discorso vale per il grado pesato medio, pari a circa 162 eventi per attore, un valore elevato dovuto in gran parte agli scontri tra SAF e RSF: questi sono 8.284, pari all'86,8\% di tutti gli eventi della rete, e da soli hanno causato 27.305 vittime.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{distribuzione_grado.pdf}
+    \caption{Distribuzione del grado dei nodi.}
+    \label{fig:grado}
+\end{figure}
+
+La rete non è connessa, ma è formata da 4 componenti connesse, cioè gruppi di nodi collegati tra loro da almeno un percorso. La componente principale comprende 112 attori, mentre le altre tre sono coppie di milizie identitarie che si scontrano solo tra loro, ciascuna in uno Stato diverso del Darfur. Questo conferma la presenza, come osservato nella Sezione~\ref{sec:visualizzazione}, di scontri locali tra comunità separati dalla guerra principale.
+
+Nella rete le distanze sono brevi: il diametro, cioè la distanza massima tra due attori collegati da un percorso, è pari a 5, mentre la lunghezza media dei cammini è di 2,59. Questo significa che due attori sono separati in media da meno di tre passaggi, perché molti percorsi passano per gli attori centrali, in particolare le RSF.
+
+Infine, il coefficiente di clustering medio, ovvero la misura che indica quanto i vicini di un nodo sono collegati anche tra loro, è pari a 0,422. Il valore è molto più alto della densità, che corrisponde al valore atteso in una rete casuale con lo stesso numero di nodi e archi: la rete contiene quindi molti triangoli, cioè gruppi di tre attori che interagiscono tutti tra loro, segno di gruppi locali che verranno analizzati nella Sezione~\ref{sec:comunita}.
+
+
+\section{La centralità degli attori} \label{sec:centralita}
+La prima domanda che ci si pone è quali attori occupano una posizione centrale nel conflitto. Per rispondere sono state utilizzate tre misure, calcolate con Gephi, ciascuna delle quali descrive un aspetto diverso degli attori:
+\begin{itemize}
+    \item \textbf{Grado:} numero di attori diversi con cui un attore ha interagito.
+    \item \textbf{Grado pesato:} somma dei pesi degli archi di un nodo, cioè il numero di eventi in cui un attore è coinvolto.
+    \item \textbf{Betweenness:} indica quanto spesso un attore si trova sul percorso più breve tra altri due attori, cioè quantifica il suo ruolo di intermediario, o di \emph{ponte}, tra due parti diverse della rete.
+\end{itemize}
+
+La betweenness\cite{freeman1977} di un nodo $v$ viene calcolata come
+\begin{equation}
+    C_B(v)= \sum_{s \neq v \neq t} \frac{\sigma_{st}(v)}{\sigma_{st}}
+\end{equation}
+dove $\sigma_{st}$ è il numero di cammini minimi tra i nodi $s$ e $t$, e $\sigma_{st}(v)$ il numero di quelli che passano per $v$. Il valore ottenuto è poi normalizzato dividendo per il numero di coppie di nodi, $(N-1)(N-2)/2$, in modo da essere compreso tra 0 e 1.
+
+\begin{table}[H]
+    \centering
+    \caption[Attori più centrali secondo grado, grado pesato e betweenness.]{Attori più centrali secondo grado, grado pesato e betweenness. Sono riportati i 10 attori con il valore più alto per ciascuna misura (16 attori in totale), ordinati per grado. La betweenness è normalizzata tra 0 e 1.}
+    \label{tab:centralita}
+    \small
+    \setlength{\tabcolsep}{4pt}
+    \begin{tabular}{p{0.19\textwidth}lrrrr}
+        \toprule
+        Attore & Categoria & Grado & Grado pesato & Betweenness & Attacchi ai civili\\
+        \midrule
+        RSF & Gruppo ribelle & 71 & 8.692 & 0,715 & 4.106\\
+        SAF & Forze statali & 23 & 8.813 & 0,078 & 765\\
+        Unidentified Armed Group (Sudan) & Milizia politica & 17 & 71 & 0,037 & 406\\
+        Darfur Communal Militia (Sudan) & Milizia identitaria & 14 & 61 & 0,035 & 442\\
+        JSAMF & Gruppo ribelle & 14 & 115 & 0,035 & 55\\
+        Misseriya Ethnic Militia (Sudan) & Milizia identitaria & 12 & 26 & 0,084 & 12\\
+        Police Forces of Sudan (2019-) & Forze statali & 12 & 46 & 0,028 & 13\\
+        Darfur Arab Militia (Sudan) & Milizia identitaria & 10 & 37 & 0,010 & 60\\
+        Military Forces of South Sudan (2011-) & Forze esterne o altre & 9 & 13 & 0,062 & 1\\
+        Unidentified Communal Militia (Sudan) & Milizia identitaria & 8 & 12 & 0,033 & 14\\
+        Salamat Ethnic Militia (Sudan) & Milizia identitaria & 7 & 57 & 0,023 & 4\\
+        Beni Halba Ethnic Militia (Sudan) & Milizia identitaria & 6 & 32 & 0,036 & 0\\
+        SPLM-N-Abdelaziz & Gruppo ribelle & 6 & 168 & 0,039 & 82\\
+        Ngok Clan Militia (Sudan) & Milizia identitaria & 5 & 38 & 0,001 & 10\\
+        Nuba Ethnic Militia (Sudan) & Milizia identitaria & 5 & 16 & 0,046 & 0\\
+        SFA & Gruppo ribelle & 3 & 349 & 0,000 & 67\\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+La Tabella~\ref{tab:centralita} conferma il ruolo dominante delle RSF, che occupano la prima posizione sia per grado sia per betweenness, con valori nettamente superiori a tutti quelli degli altri attori del conflitto. Le RSF interagiscono con 71 attori diversi e la loro betweenness è pari a 0,715: ciò indica che si trovano su gran parte dei percorsi più brevi tra le altre coppie di attori. Questa ampiezza deriva però da molte interazioni di piccola entità: 8.284 dei loro 8.692 eventi (95\%) sono scontri con le SAF, mentre i restanti 408 sono distribuiti tra gli altri 70 attori.
+
+Le SAF invece hanno il grado pesato più alto della rete, pari a 8.813 eventi (poco più delle RSF), ma interagiscono soltanto con 23 attori e hanno una betweenness bassa (0,078). Anche per loro, infatti, gli scontri con le RSF rappresentano la quasi totalità degli eventi (94\%), mentre il resto delle interazioni riguarda soprattutto la SFA (\emph{Sudan Founding Alliance}), l'alleanza guidata dalle RSF nata nel 2025, e l'SPLM-N-Abdelaziz. Le due forze principali (RSF e SAF) sono quindi concentrate sullo scontro diretto, ma le RSF entrano in contatto anche con un gran numero di attori locali.
+
+La betweenness mette in risalto altri due attori che non emergono dalle altre misure: la milizia etnica Misseriya ha la seconda betweenness della rete (0,084), più alta di quella delle SAF, anche se coinvolta in soli 26 eventi, seguita dalle forze armate del Sud Sudan (0,062, con soli 13 eventi). Entrambi collegano al resto della rete il gruppo di attori legati all'area di Abyei e al confine con il Sud Sudan, visibile nella parte inferiore della Figura~\ref{fig:rete_totale}. Allo stesso modo la milizia etnica Nuba (betweenness 0,046) sembra collegare al resto della rete un piccolo gruppo di milizie locali del Kordofan.
+
+Il caso opposto è quello della SFA, che con 349 eventi ha il terzo grado pesato della rete, ma interagisce solo con 3 attori e ha betweenness nulla, poiché quasi tutti i suoi eventi sono con le SAF.
+
+La Tabella~\ref{tab:centralita} riporta anche il numero di eventi in cui ciascun attore ha colpito civili, un'informazione esclusa dalla rete ma conservata come attributo dei nodi (Sezione~\ref{sec:file}). Le RSF, oltre a essere l'attore più centrale, sono inoltre il principale responsabile di attacchi ai civili, con 4.106 eventi, pari al 65,2\% del totale, contro i 765 delle SAF. Il modo in cui i civili vengono colpiti è però diverso: per le RSF prevalgono attacchi diretti, mentre per le SAF la maggior parte degli episodi sono attacchi a distanza.
+
+Gli altri attori mostrano che la centralità nella rete degli scontri e la violenza contro i civili non coincidono. Il gruppo armato non identificato e le milizie comunitarie del Darfur sono coinvolti in pochi eventi della rete (71 e 61), ma in molti più attacchi ai civili (406 e 442): per questi attori la violenza contro la popolazione sembra essere l'attività prevalente. Al contrario, gli attori che svolgono un ruolo di ponte, come la milizia Misseriya, la milizia Nuba e le forze armate del Sud Sudan, non compaiono quasi mai come responsabili di attacchi ai civili.
+
+In sintesi, le tre misure analizzate non individuano sempre gli stessi attori: le RSF sono centrali in tutti i sensi e sono anche il principale responsabile della violenza contro i civili, le SAF lo sono soprattutto per l'intensità, mentre alcune milizie locali, pur avendo pochi eventi, svolgono un ruolo di collegamento tra le diverse parti della rete.
+
+
+\section{Le comunità} \label{sec:comunita}
+La seconda domanda della tesi riguarda l'esistenza di gruppi di attori che interagiscono soprattutto tra loro. Per poterli individuare è stato utilizzato l'algoritmo di Louvain\cite{blondel2008}, disponibile in Gephi. Questo divide la rete in comunità, cercando di massimizzare la \emph{modularità}\cite{newman2018}:
+\begin{equation}
+    Q = \frac{1}{2E} \sum_{i,j} \left[ A_{ij} - \frac{k_i k_j}{2E} \right] \delta(c_i, c_j)
+\end{equation}
+dove $A_{ij}$ vale 1 se i nodi $i$ e $j$ sono collegati e 0 altrimenti, $k_i$ è il grado del nodo $i$, $E$ il numero di archi e $\delta(c_i, c_j)$ vale 1 se i due nodi appartengono alla stessa comunità e 0 altrimenti. La modularità confronta quindi gli archi interni alle comunità con quelli che ci si aspetterebbe se i collegamenti fossero distribuiti a caso: valori più alti indicano gruppi con molti collegamenti al loro interno e pochi verso l'esterno. Per rendere il risultato riproducibile, l'opzione di randomizzazione è stata disattivata.
+
+In un primo momento l'algoritmo è stato applicato considerando i pesi degli archi, ottenendo però una modularità di appena 0,059. Il valore così basso dipende dal fatto che l'arco tra SAF e RSF concentra da solo l'86,8\% degli eventi della rete (Sezione~\ref{sec:proprieta}), per cui qualsiasi suddivisione risulta dominata da questo unico collegamento. L'analisi è stata quindi ripetuta senza i pesi, considerando solo con chi ciascun attore interagisce e non quante volte, dato che l'intensità delle relazioni è stata già analizzata nella Sezione~\ref{sec:centralita}. In questo caso la modularità sale a 0,443, un valore che indica una struttura in comunità ben definita, e la rete risulta suddivisa in 11 comunità differenti (Tabella~\ref{tab:comunita}, Figura~\ref{fig:comunita} e Figura~\ref{fig:comunita_R}).
+
+Poiché gli archi rappresentano soprattutto scontri, una comunità non va intesa come un'alleanza, ma come un gruppo di attori che combattono tra loro nella stessa area geografica o sullo stesso fronte.
+
+\begin{table}[H]
+    \centering
+    \caption[Comunità individuate con l'algoritmo di Louvain.]{Comunità individuate con l'algoritmo di Louvain (senza pesi), ordinate per numero di attori. Per ciascuna sono riportati i tre attori con il grado più alto e lo Stato prevalente, con il numero di attori della comunità che vi compaiono più spesso.}
+    \label{tab:comunita}
+    \setlength{\tabcolsep}{4pt}
+    \begin{tabular}{rrp{0.45\textwidth}l}
+        \toprule
+        Comunità & Attori & Attori principali (per grado) & Stato prevalente\\
+        \midrule
+        1 & 30 & RSF, Awlad Jad Allah Militia (Sudan), Kababeesh Ethnic Militia (Sudan) & Khartoum (9)\\
+        2 & 16 & SAF, SPLM-N-Abdelaziz, Hawazmah Clan Militia (Sudan) & Kordofan Meridionale (5)\\
+        3 & 15 & Darfur Communal Militia (Sudan), JSAMF, Police Forces of Sudan (2019-) & Darfur Settentrionale (6)\\
+        4 & 15 & Unidentified Armed Group (Sudan), Al Baraa Ibn Malik Brigade, El Bazaa Ethnic Militia (Sudan) & Darfur Settentrionale (5)\\
+        5 & 13 & Misseriya Ethnic Militia (Sudan), Military Forces of South Sudan (2011-), Ngok Clan Militia (Sudan) & Abyei (12)\\
+        6 & 12 & Salamat Ethnic Militia (Sudan), Beni Halba Ethnic Militia (Sudan), Hamar Ethnic Militia (Sudan) & Darfur Meridionale (8)\\
+        7 & 6 & Unidentified Communal Militia (Sudan), Sudan Shield Forces, Military Forces of Egypt (2014-) Border Guards & Al Jazirah (2)\\
+        8 & 5 & Nuba Ethnic Militia (Sudan), Blue Nile Communal Militia (Sudan), Hausa Ethnic Militia (Sudan) & Kordofan Settentrionale (3)\\
+        9 & 2 & Al Qidyaniyah Clan Militia (Sudan), Awlad Um Salama Clan Militia (Sudan) & Darfur Orientale (2)\\
+        10 & 2 & Mahadi Ethnic Militia (Sudan), Najah Ethnic Militia (Sudan) & Darfur Occidentale (2)\\
+        11 & 2 & Al-Saada Ethnic Militia (Sudan), Taalba Ethnic Militia (Sudan) & Darfur Meridionale (2)\\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{comunita.png}
+    \caption[La rete colorata per comunità.]{La rete colorata per comunità, individuate con l'algoritmo di Louvain senza pesi (modularità 0,443). La disposizione dei nodi è la stessa della Figura~\ref{fig:rete_totale}.}
+    \label{fig:comunita}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{comunita_R.pdf}
+    \caption[La rete delle comunità disegnata con R.]{La rete colorata per comunità, disegnata in R con il pacchetto ggraph. Per rendere più leggibili i gruppi, la disposizione avvicina gli attori della stessa comunità; le aree colorate racchiudono le comunità, escluse le tre coppie isolate, e i numeri corrispondono alla Tabella~\ref{tab:comunita}.}
+    \label{fig:comunita_R}
+\end{figure}
+
+La comunità più grande (30 attori) è formata dalle RSF e da numerose milizie locali che compaiono quasi solo in scontri con loro, concentrate soprattutto negli Stati di Khartoum e Al Jazirah. Le SAF invece appartengono a una comunità di 16 attori. Le due principali forze, quindi, pur essendo legate dall'arco più pesante della rete, si trovano ciascuna al centro di un proprio insieme di scontri. Altre due comunità, di 15 attori ciascuna, riguardano soprattutto il Darfur Settentrionale: la prima comprende le milizie del Darfur, la JSAMF e la polizia, la seconda ruota intorno al gruppo armato non identificato.
+
+Le comunità più nette dal punto di vista geografico sono però quelle periferiche: una comunità di 13 attori comprende quasi solo attori dell'area di Abyei (12 su 13), un'altra, di 12 attori, è formata esclusivamente da milizie identitarie, per lo più del Darfur Meridionale. Lo stesso vale per un gruppo di cinque milizie identitarie del Kordofan e dei Nili e per le tre coppie isolate, già individuate nella Sezione~\ref{sec:proprieta}. Infine, una piccola comunità di sei attori riunisce attori di tipo diverso.
+
+Le comunità individuate corrispondono quindi in gran parte ad aree geografiche e fronti distinti: la guerra tra SAF e RSF si articola in fronti diversi, e accanto a essa emergono conflitti locali tra comunità, quasi indipendenti dal conflitto principale.
+
+
+\section{L'evoluzione della rete} \label{sec:evoluzione}
+L'ultima domanda della tesi riguarda il modo in cui la rete cambia nel corso del conflitto. Per rispondere, per ciascun anno è stata costruita una sottorete con gli stessi criteri della rete totale, utilizzando però i file degli archi annuali descritti nella Sezione~\ref{sec:file}. Le reti sono state importate in Gephi mantenendo le posizioni, i colori e le caratteristiche dei nodi della rete totale, in modo da rendere le reti della Figura~\ref{fig:anni} direttamente confrontabili. Per l'analisi delle reti annuali sono stati nascosti gli attori senza collegamenti nell'anno di riferimento, tramite la query \emph{Intervallo di numero di connessioni} del pannello \emph{Filters}, impostando un grado minimo di 1. Le principali misure relative alle reti annuali sono riportate nella Tabella~\ref{tab:anni}. Poiché il 2023 comprende solo gli eventi dal 15 aprile e il 2026 solo quelli fino al 23 ottobre, il confronto si basa soprattutto sulle misure relative, più che sui conteggi assoluti.
+
+\begin{table}[htbp]
+    \centering
+    \caption[Confronto tra le reti annuali.]{Confronto tra le reti annuali. Il 2023 comprende gli eventi dal 15 aprile, il 2026 quelli fino al 23 ottobre. Le misure di rete sono calcolate con Gephi sui soli attori attivi in ciascun anno.}
+    \label{tab:anni}
+    \small
+    \begin{tabular}{lrrrr}
+        \toprule
+         & 2023 & 2024 & 2025 & 2026 \\
+        \midrule
+        \multicolumn{5}{l}{\emph{Dimensione della rete}} \\
+        Eventi & 3.204 & 3.147 & 1.978 & 1.214 \\
+        Nodi & 59 & 74 & 57 & 58 \\
+        Archi & 81 & 96 & 68 & 67 \\
+        \midrule
+        \multicolumn{5}{l}{\emph{Struttura}} \\
+        Grado medio & 2,746 & 2,595 & 2,386 & 2,310 \\
+        Densità & 0,047 & 0,036 & 0,043 & 0,041 \\
+        Diametro & 8 & 7 & 5 & 8 \\
+        Lunghezza media dei cammini & 3,116 & 2,946 & 2,353 & 3,078 \\
+        Componenti connesse & 2 & 5 & 7 & 4 \\
+        Coefficiente di clustering medio & 0,226 & 0,395 & 0,357 & 0,244 \\
+        Modularità & 0,510 & 0,531 & 0,491 & 0,545 \\
+        \midrule
+        \multicolumn{5}{l}{\emph{Attori principali}} \\
+        Grado delle RSF & 30 & 41 & 31 & 24 \\
+        Grado delle SAF & 10 & 10 & 11 & 9 \\
+        Eventi SAF--RSF (\%) & 90,2 & 92,7 & 87,1 & 62,0 \\
+        \midrule
+        \multicolumn{5}{l}{\emph{Eventi per area (\%)}} \\
+        Khartoum e Al Jazirah & 76,3 & 63,0 & 20,6 & 4,0 \\
+        Darfur & 13,3 & 19,1 & 28,2 & 23,8 \\
+        Kordofan & 7,6 & 7,6 & 40,6 & 52,0 \\
+        Altri Stati & 2,8 & 10,3 & 10,5 & 20,2 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\begin{figure}[p]
+    \centering
+    \begin{subfigure}{\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=0.42\textheight,keepaspectratio]{rete_2023.png}
+        \caption{2023 (dal 15 aprile).}
+    \end{subfigure}
+
+    \bigskip
+    \begin{subfigure}{\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=0.42\textheight,keepaspectratio]{rete_2024.png}
+        \caption{2024.}
+    \end{subfigure}
+    \caption[Le reti annuali.]{Le reti annuali delle interazioni tra gli attori. La disposizione dei nodi è la stessa della Figura~\ref{fig:rete_totale} e sono mostrati solo gli attori attivi in ciascun anno; la dimensione dei nodi è proporzionale al grado nell'anno e i colori sono quelli della Tabella~\ref{tab:colori}.}
+    \label{fig:anni}
+\end{figure}
+
+\begin{figure}[p]
+    \ContinuedFloat
+    \centering
+    \begin{subfigure}{\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=0.42\textheight,keepaspectratio]{rete_2025.png}
+        \caption{2025.}
+    \end{subfigure}
+
+    \bigskip
+    \begin{subfigure}{\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=0.42\textheight,keepaspectratio]{rete_2026.png}
+        \caption{2026 (fino al 23 ottobre).}
+    \end{subfigure}
+    \caption[]{Le reti annuali delle interazioni tra gli attori (continua...).}
+\end{figure}
+
+Nel complesso, la struttura della rete resta simile nei quattro anni: la densità rimane bassa, tra 0,036 e 0,047, e la modularità si mantiene intorno a 0,5, segno che ogni anno il conflitto si articola in gruppi distinti di attori. Cambiano invece le dimensioni della rete, gli attori coinvolti e soprattutto le aree in cui si combatte.
+
+Nel 2023 e nel 2024 il conflitto è concentrato a Khartoum e in Al Jazirah, dove si registra rispettivamente il 76,3\% e il 63,0\% degli eventi della rete, e gli scontri diretti tra SAF e RSF rappresentano oltre il 90\% degli eventi. Il 2024 è l'anno con la rete più ampia: compaiono 74 attori e 96 archi, e le RSF interagiscono con 41 attori diversi, il valore più alto dell'intero periodo. La guerra coinvolge quindi un numero crescente di milizie locali, mentre il grado delle SAF resta stabile intorno a 10.
+
+Nel 2025 il quadro cambia: la quota di eventi a Khartoum e in Al Jazirah scende al 20,6\%, mentre il Kordofan sale al 40,6\% e il Darfur al 28,2\%. La rete si riduce a 57 attori e diventa più frammentata, con sette componenti connesse, cioè, oltre alla componente principale, sei gruppi di attori che si scontrano tra loro senza collegamenti con il resto della rete.
+
+Nel 2026 lo spostamento è ancora più netto: il Kordofan concentra il 52,0\%  degli eventi, Khartoum e Al Jazirah appena il 4,0\%. Anche la quota degli scontri diretti tra SAF e RSF scende, al 62,0\%, ma gran parte della differenza è dovuta agli scontri tra SAF e SFA (286 eventi), l'alleanza guidata dalle RSF nata nel 2025, che riunisce anche gruppi armati attivi nel Kordofan Meridionale e nel Nilo Azzurro. Il conflitto resta quindi tra due schieramenti, ma quello delle RSF non coincide più con le sole RSF.
+
+L'evoluzione della rete mostra quindi lo spostamento del conflitto dal centro del Paese verso il Kordofan e il Darfur, coerente con quanto descritto nel Capitolo~\ref{cap:introduzione}\cite{acled2025}: mentre la struttura generale delle interazioni resta simile, cambiano le aree e gli attori coinvolti.
+
+
+\section{Sintesi}
+L'analisi della rete permette di rispondere alle tre domande poste nell'introduzione.
+
+\begin{itemize}
+    \item \textbf{Centralità:} le RSF sono l'attore più centrale da ogni punto di vista, interagendo con 71 attori diversi, si trovano su gran parte dei percorsi più brevi della rete (betweenness 0,715) e sono anche il principale responsabile degli attacchi ai civili. Le SAF sono centrali soprattutto per intensità, con il grado pesato più alto, ma con quasi tutti i loro eventi come scontri con le RSF. Alcune milizie locali con pochi eventi, svolgono invece un ruolo di collegamento tra parti diverse della rete.
+    \item \textbf{Comunità:} senza considerare i pesi, la rete si divide in 11 comunità (modularità 0,443), che corrispondono in gran parte ad aree geografiche e a fronti distinti. Le due forze principali appartengono a comunità diverse, ciascuna al centro di un proprio insieme di scontri, mentre alcune comunità rappresentano conflitti locali quasi indipendenti dalla guerra principale.
+    \item \textbf{Evoluzione:} nel corso degli anni la struttura della rete resta simile, con una densità bassa e una modularità intorno a 0,5, ma il conflitto si sposta da Khartoum e Al Jazirah, dove si concentra nel 2023 e nel 2024, verso il Kordofan e il Darfur, che nel 2026 raccolgono insieme oltre tre quarti degli eventi. Nello stesso periodo lo schieramento delle RSF si allarga agli alleati della SFA.
+\end{itemize}
+
+Nel complesso, la rete descrive un conflitto dominato dal confronto tra due forze principali, ma frammentato in molti fronti e conflitti locali che coinvolgono un gran numero di attori minori.
+
+
+\chapter{Conclusioni}\label{cap:conclusioni}
+Questa tesi ha analizzato il conflitto in Sudan, iniziato il 15 aprile 2023, attraverso gli strumenti della \emph{network analysis}, utilizzando i dati ACLED fino al 23 ottobre 2026. A partire dai 22.387 eventi del dataset è stata costruita una rete di 118 attori e 216 archi, che rappresenta le interazioni tra le parti coinvolte, analizzata con Gephi.
+
+
+\section{I risultati principali}
+L'analisi esplorativa del Capitolo~\ref{cap:dati} aveva già mostrato un conflitto dominato da due attori, le RSF e le SAF, accanto a una lunga coda di attori minori. La rete ha permesso di andare oltre questa descrizione, mostrando in che modo gli attori sono collegati tra loro.
+
+Per quanto riguarda la centralità, le RSF sono il centro della rete secondo tutte le misure calcolate, ma la loro centralità deriva in gran parte da molte interazioni di piccola entità con attori locali, mentre le SAF sono concentrate quasi esclusivamente sullo scontro diretto con le RSF. L'analisi ha inoltre messo in luce attori marginali per numero di eventi, che svolgono però un ruolo di collegamento tra parti diverse della rete, e ha mostrato che la centralità negli scontri non coincide necessariamente con la violenza contro i civili.
+
+L'individuazione delle comunità ha mostrato una struttura ben definita, che segue per lo più la geografia del Paese: la guerra tra SAF e RSF si articola in fronti diversi e, accanto a essa, emergono conflitti locali tra comunità, quasi indipendenti dal conflitto principale. Queste dinamiche non sono visibili nei soli conteggi di eventi e vittime.
+
+Infine, le reti annuali hanno mostrato che, mentre la struttura generale delle interazioni resta simile, il conflitto si sposta dal centro del Paese verso il Kordofan e il Darfur, e lo schieramento delle RSF si allarga agli alleati riuniti nella SFA.
+
+Nel complesso, il conflitto sudanese non appare soltanto come una guerra tra due forze armate, ma come un sistema di conflitti sovrapposti, in cui il confronto principale convive con numerosi scontri locali.
+
+
+\section{I limiti dell'analisi}
+I risultati vanno letti tenendo conto di alcuni limiti. Il primo riguarda i dati: ACLED si basa su fonti giornalistiche e locali, per cui la copertura dipende dall'accesso delle fonti alle diverse aree del Paese, e alcuni attori, come i gruppi armati non identificati, raccolgono sotto un'unica etichetta gruppi diversi. Inoltre, poiché ACLED aggiorna e corregge continuamente i propri dati, l'analisi si riferisce alla versione scaricata il 31 ottobre 2026.
+
+Un secondo limite riguarda le scelte di costruzione della rete. L'esclusione dei civili e di alcuni tipi di evento, la soglia minima di due eventi per attore e l'accorpamento delle unità delle SAF hanno reso la rete più leggibile, ma scelte diverse avrebbero prodotto reti in parte diverse.
+
+Un terzo limite riguarda il significato degli archi. Un arco indica che due attori compaiono nello stesso evento, ma non distingue tra alleati e avversari e, essendo la rete non orientata, non indica quale attore abbia attaccato l'altro. Inoltre, il peso dell'arco tra SAF e RSF, che concentra l'86,8\% degli eventi della rete, domina le misure pesate e ha reso necessario individuare le comunità senza i pesi.
+
+Infine, l'aggregazione per anno permette di osservare i cambiamenti principali, ma non le dinamiche più rapide, e il confronto tra gli anni è reso meno immediato dal fatto che il 2023 e il 2026 siano anni incompleti.
+
+
+\section{Possibili sviluppi}
+Lo studio potrebbe essere esteso in diverse direzioni. ACLED registra anche gli attori associati a ciascun evento (variabili \texttt{assoc\_actor\_1} e \texttt{assoc\_actor\_2}): utilizzandoli, sarebbe possibile costruire una rete delle alleanze e affiancarla a quella degli scontri, distinguendo i rapporti di cooperazione da quelli di conflitto. Un'analisi su intervalli di tempo più brevi, ad esempio mensili, o una rete dinamica in Gephi permetterebbe di seguire l'evoluzione del conflitto con maggiore dettaglio. Si potrebbe inoltre integrare la dimensione geografica in modo più preciso, utilizzando le coordinate degli eventi fornite nel dataset, oppure costruire una rete specifica  della violenza contro i civili. Un ulteriore sviluppo riguarda il legame tra il conflitto e la crisi alimentare: incrociando i dati ACLED con le analisi IPC, disponibili per area e per periodo, si potrebbe verificare se le zone e le fasi in cui i combattimenti sono più intensi corrispondano a un peggioramento dell'insicurezza alimentare, ad esempio associando a ciascuno Stato o a ciascuna comunità della rete la fase IPC prevalente. Infine, la stessa metodologia potrebbe essere applicata a dati più recenti o ad altri conflitti, per confrontarne la struttura.
+
+Come visto nella Sezione~\ref{sec:scelta}, quello in Sudan è oggi uno dei conflitti più gravi e, allo stesso tempo, meno seguiti al mondo: un \emph{conflitto dimenticato}. La rete delle interazioni non restituisce da sola la dimensione della crisi umanitaria, ma aiuta a renderne visibile la struttura: comprendere chi combatte, con chi e dove è un primo passo per leggere un conflitto che rischia di restare dimenticato.
+
+
+\backmatter
+
+\chapter{Glossario}
+\begin{description}
+    \item[ACLED (\emph{Armed Conflict Location \& Event Data}):] progetto che raccoglie dati sugli eventi di violenza politica e di protesta nel mondo.
+    \item[Arco (\emph{edge}):]  collegamento tra due nodi della rete. In questa tesi ciascun arco rappresenta l'interazione tra due attori in uno stesso evento.
+    \item[Betweenness (\emph{betweenness centrality}):] misura di centralità che indica quanto spesso un nodo si trova sui percorsi più brevi tra altre coppie di nodi. Misura il ruolo di intermediario, o di ponte, di un attore (in questa tesi è normalizzata tra 0 e 1).
+    \item[Comunità (\emph{community}):] gruppo di nodi con molti collegamenti al proprio interno e pochi verso il resto della rete. In questa tesi le comunità sono individuate con l'algoritmo di Louvain.
+    \item[Densità (\emph{density}):] rapporto tra il numero di archi presenti nella rete e il numero di archi possibili.
+     \item[Grado (\emph{degree}):] numero di archi di un nodo. In questa tesi corrisponde al numero di attori diversi con cui un attore ha interagito.
+    \item[Grado pesato (\emph{weighted degree}):] somma dei pesi degli archi di un nodo. In questa tesi corrisponde al numero di eventi in cui un attore è coinvolto.
+    \item [IPC (\emph{Integrated Food Security Phase Classification}):] standard globale usato per misurare e confrontare la gravità dell'insicurezza alimentare acuta. Non è un singolo numero, ma una scala divisa in cinque fasi crescenti basata su accesso al cibo, nutrizione, strategie di sopravvivenza e mortalità.
+    \item[JSAMF (\emph{Joint Force of Armed Struggle Movement}, Forze congiunte del Darfur):] coalizione di movimenti armati del Darfur schierata con le SAF contro le RSF.
+    \item[Modularità (\emph{modularity}):] misura della qualità di una suddivisione della rete in comunità, che confronta gli archi interni alle comunità con quelli attesi se i collegamenti fossero distribuiti a caso.
+    \item[Nodo (\emph{node}):] elemento della rete. In questa tesi ciascun nodo rappresenta un attore registrato da ACLED, come una forza armata, una milizia o un movimento armato.
+    \item[Peso (\emph{weight}):] valore associato a ogni arco, pari al numero di eventi in cui i due attori interagiscono, che misura l'intensità della relazione.
+    \item[RSF (\emph{Rapid Support Forces} - Forze di Supporto Rapido):] gruppo paramilitare sudanese guidato da Mohamed Hamdan Dagalo, detto Hemedti.
+    \item[SAF (\emph{Sudanese Armed Forces} - Forze Armate Sudanesi):] esercito regolare del Sudan, guidato dal generale Abdel Fattah al-Burhan.
+\end{description}
+
+\cleardoublepage
+\phantomsection
+\addcontentsline{toc}{chapter}{\bibname}
+\bibliographystyle{plainnat}
+\bibliography{bibliografia}
+
+\cleardoublepage
+\begin{acknowledgments}
+Ringrazio innanzitutto il Prof. Paolo Dell'Olmo, relatore di questa tesi, per la disponibilità ad accompagnarmi nell'ultima parte di questo percorso.
+
+Un ringraziamento speciale va alla mia famiglia, per avermi sostenuto in questi anni e avermi permesso di raggiungere questo traguardo. Grazie per la fiducia e per avermi lasciato la libertà di affrontare questo percorso a modo mio.
+
+A Bianca e Daniel, con cui ho condiviso due fasi molto diverse, ma ugualmente difficili. A Bianca, grazie per non avermi mai fatto sentire solo tra le giornate in università, lo studio, gli esami e le sessioni superate insieme. Credo che aver vissuto tutto questo insieme a qualcuno, significhi condividere molto più dello studio: le giornate, le preoccupazioni, le soddisfazioni e tutti quei piccoli momenti che hanno accompagnato questi anni. A Daniel, grazie per avermi spronato fino all'ultimo e per aver affrontato insieme a me il periodo fuoricorso, forse il più difficile. Avere qualcuno con cui condividere una parte così dura è stato, in qualche modo, anche bello, ed è stato proprio questo ad avermi aiutato ad arrivare fin qui: gran parte del merito è anche tuo. Mi sento sinceramente fortunato ad aver trovato in voi degli amici, e non soltanto dei colleghi. Grazie a entrambi per aver fatto sì che questa laurea sia un po' anche vostra.
+
+A Ioana, con cui sono cresciuto. Abbiamo condiviso gli anni delle medie e delle superiori e poi ognuno ha seguito la propria strada, ma non ci siamo mai persi, anche senza più la scuola a tenerci vicini. Grazie per essere ancora qui a condividere con me questo traguardo, dopo tanti anni ed esperienze così diverse.
+
+Infine, a tutte le persone che, in un modo o nell'altro, hanno lasciato un segno in questo percorso, grazie.
+
+%A Ioana e Simone, con cui sono cresciuto. Abbiamo finito le superiori insieme e poi ognuno ha seguito il proprio percorso, ma non ci siamo mai persi, anche senza più la scuola a tenerci vicini. Grazie per essere ancora qui a condividere con me questo traguardo, dopo tanti anni e percorsi così diversi.
+
+\bigskip
+\begin{flushright}
+-- Luca
+\end{flushright}
+\end{acknowledgments}
+
+\end{document}
