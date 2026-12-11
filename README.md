@@ -5,7 +5,7 @@
 Bachelor's thesis in Statistics for Management, Sapienza University of Rome  
 Author: Luca Cardoni · Supervisor: Prof. Paolo Dell'Olmo · Academic year 2025/2026
 
-![Network of the armed actors](images/rete_totale.png)
+![Network of the armed actors](latex/rete_totale.png)
 *Network of interactions between armed actors (118 nodes, 216 edges). Node size is proportional to degree, colour indicates the actor category.*
 
 ## Abstract
